@@ -413,7 +413,7 @@ function PasswordRecoveryPage({ reset = false }) {
 function Checkout({ cart, onOrderPlaced }) {
   const [message, setMessage] = useState('');
   const [orderConfirmation, setOrderConfirmation] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState('razorpay');
+  const [paymentMethod, setPaymentMethod] = useState('cod');
   const [busy, setBusy] = useState(false);
 
   const orderPayload = (form, paymentProvider) => ({
