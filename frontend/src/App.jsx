@@ -89,7 +89,7 @@ function Header({ cartCount }) {
           <li className="nav-account">
             <NavLink
               to={user && user.role !== 'admin' ? '/profile' : '/login'}
-              className={({ isActive }) => `header-account-link${isActive ? ' active' : ''}`}
+              className={({ isActive }) => `header-account-link ${isActive ? 'active' : ''}`}
             >
               <svg className="header-account-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <circle cx="12" cy="8" r="3.25" stroke="currentColor" strokeWidth="1.8" />
@@ -159,17 +159,22 @@ function ProductDetails({ onAdd }) {
   const location = useLocation();
   const navigate = useNavigate();
   const [product, setProduct] = useState(null);
-  const [message, setMessage] = useState('Loading product...');
-  const returnTo = location.state?.from || '/shop';
-  const goBack = () => {
-    if (window.history.state?.idx > 0) navigate(-1);
-    else navigate(returnTo);
-  };
+  const [message, setMessage] = useState('Loading product…');
+  const goBack = () => navigate(location.state?.from || '/shop');
 
   useEffect(() => {
+    let active = true;
     api.product(id)
-      .then((result) => { setProduct(result.data); setMessage(''); })
-      .catch((error) => setMessage(error.message));
+      .then((res) => {
+        if (!active) return;
+        setProduct(res.data);
+        setMessage('');
+      })
+      .catch((err) => {
+        if (!active) return;
+        setMessage(err.message);
+      });
+    return () => { active = false; };
   }, [id]);
 
   if (message) return <section id="product1" className="section-p1"><button className="product-back" type="button" onClick={goBack}>← Back to collection</button><p role="status">{message}</p></section>;
@@ -182,186 +187,23 @@ function ProductDetails({ onAdd }) {
       <div className="single-pro-details">
         <h4>{displayProduct.name}</h4>
         <h2>₹{displayProduct.price}</h2>
-        <p>{displayProduct.description}</p>
-        <p>Fabric: {displayProduct.fabric}</p>
-        <p>Sizes: {displayProduct.sizes?.join(', ')}</p>
-        <p>Colors: {displayProduct.colors?.join(', ')}</p>
         <button type="button" className="normal" onClick={() => onAdd(displayProduct)}>Add to cart</button>
       </div>
     </section>
   );
 }
 
-function BlogPage() {
-  const articles = [
-    { topic: 'Style', tag: 'STYLE GUIDE', title: 'Build a wardrobe that works harder', read: '5 min read', body: 'Choose three base colors you already enjoy wearing, then build outfits around them with a top, a layer and a bottom. Before adding something new, check that it works with at least two pieces you own. That simple habit helps you create more outfits without buying items you will rarely wear.' },
-    { topic: 'Care', tag: 'FABRIC CARE', title: 'Make your favorite pieces last', read: '4 min read', body: 'Read the care label before washing and turn printed or dark garments inside out to help protect their finish. Wash similar colors together, use a gentle cycle when appropriate and avoid high heat when drying. Fold knits instead of hanging them so they keep their shape.' },
-    { topic: 'Fit', tag: 'FIT NOTES', title: 'Find the fit that feels like you', read: '6 min read', body: 'A comfortable fit should let you move without pulling at the shoulders, waist or seams. Check the garment measurements and size notes, then consider how you plan to wear it: close to the body, relaxed or layered. If you are between sizes, compare the measurements with a piece you already like.' },
-    { topic: 'Style', tag: 'COLOR STORY', title: 'Easy ways to wear color', read: '3 min read', body: 'Start with one colorful garment and pair it with neutrals already in your wardrobe. For a quieter look, combine different shades of the same color and vary the textures. Keeping the rest of the outfit simple lets the color feel intentional rather than busy.' },
-    { topic: 'Style', tag: 'DAILY EDIT', title: 'From a relaxed morning to a polished evening', read: '4 min read', body: 'Begin with a comfortable base such as a clean tee and well-fitting trousers. For daytime, add a relaxed overshirt and simple shoes; for evening, switch to a structured jacket and a more refined accessory. A few thoughtful changes can make the same outfit work for both plans.' },
-    { topic: 'Shopping', tag: 'SMART SHOPPING', title: 'Choose pieces you will reach for', read: '5 min read', body: 'Think about your daily routine, local weather and the outfits you already wear before choosing a new piece. Check the fabric, care instructions and available sizes so the item suits your needs. A useful purchase should feel comfortable and work with more than one outfit.' },
-  ];
-  const [activeTopic, setActiveTopic] = useState('All');
-  const topics = ['All', ...new Set(articles.map((article) => article.topic))];
-  const visibleArticles = activeTopic === 'All' ? articles : articles.filter((article) => article.topic === activeTopic);
-  return (
-    <section id="blog" className="section-p1">
-      <div className="journal-hero">
-        <header className="editorial-heading">
-          <span className="eyebrow">THE NORTHSTAR JOURNAL</span>
-          <h2>Wear it your way.</h2>
-          <p>Useful ideas for getting dressed, caring for your clothes and finding a style that feels like you.</p>
-        </header>
-        <figure className="journal-cover">
-          <img src="/img/blog/b2.jpg" alt="A clothing collection curated for everyday style" loading="lazy" />
-          <figcaption><span>THE STYLE EDIT</span><strong>Thoughtful pieces. More ways to wear them.</strong></figcaption>
-        </figure>
-      </div>
-      <div className="journal-toolbar">
-        <div>
-          <span className="eyebrow">FIND YOUR NEXT READ</span>
-          <p>Browse practical notes on personal style, fit and caring for your clothes.</p>
-        </div>
-        <div className="journal-filters" aria-label="Filter journal articles">
-          {topics.map((topic) => (
-            <button type="button" key={topic} className={activeTopic === topic ? 'active' : ''} aria-pressed={activeTopic === topic} onClick={() => setActiveTopic(topic)}>
-              {topic}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="journal-grid">
-      {visibleArticles.map((article, index) => (
-        <article className={`blog-box journal-card journal-card-${index + 1}`} key={article.title}>
-          <span className="eyebrow">{article.tag} · {article.read}</span>
-          <h3>{article.title}</h3>
-          <details className="journal-details">
-            <summary>Read the story</summary>
-            <p>{article.body}</p>
-          </details>
-          <Link to="/shop">Explore the collection <span aria-hidden="true">↗</span></Link>
-        </article>
-      ))}
-      </div>
-    </section>
-  );
-}
-
-function ProductSection({ onAdd, onWishlist, limit = 12, title = 'Featured Products', description = 'New modern designs added this season', shopMode = false }) {
-  const [products, setProducts] = useState([]);
-  const [catalogTotal, setCatalogTotal] = useState(0);
-  const [status, setStatus] = useState('loading');
-  const [error, setError] = useState('');
-  const [search, setSearch] = useState('');
-  const [category, setCategory] = useState('');
-  const [sort, setSort] = useState('');
-
-  useEffect(() => {
-    const params = new URLSearchParams({ limit: String(limit) });
-    if (search.trim()) params.set('search', search.trim());
-    if (category) params.set('category', category);
-    if (sort) params.set('sort', sort);
-    setStatus('loading');
-    api.products(`?${params.toString()}`)
-      .then((result) => {
-        const catalog = result.data || [];
-        setCatalogTotal(result.pagination?.total ?? catalog.length);
-        if (shopMode) {
-          const seenImages = new Set();
-          const uniqueImageCatalog = catalog.filter((product) => {
-            const imageUrl = product.images?.[0]?.url || '/img/products/products f1-img.jpg';
-            const photoId = imageUrl.match(/\/photos\/(\d+)\//)?.[1];
-            const imageIdentity = photoId ? `pexels:${photoId}` : imageUrl.trim().toLowerCase();
-            if (seenImages.has(imageIdentity)) return false;
-            seenImages.add(imageIdentity);
-            return true;
-          });
-          setProducts(uniqueImageCatalog);
-        } else {
-          setProducts(catalog);
-        }
-        setStatus('ready');
-      })
-      .catch((requestError) => { setError(requestError.message); setStatus('error'); });
-  }, [limit, search, category, sort]);
-
-  return (
-    <section id="product1" className="section-p1">
-      <h2>{title}</h2>
-      <p>{description}{shopMode && status === 'ready' ? ` · ${products.length} unique-image styles shown (${catalogTotal} in catalog)` : ''}</p>
-      {shopMode && (
-        <div className="shop-toolbar">
-          <label><span className="visually-hidden">Search products</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search the catalog" /></label>
-          <label><span className="visually-hidden">Filter by category</span><select value={category} onChange={(event) => setCategory(event.target.value)}><option value="">All categories</option><option>Men Clothing</option><option>Women Clothing</option></select></label>
-          <label><span className="visually-hidden">Sort products</span><select value={sort} onChange={(event) => setSort(event.target.value)}><option value="">Recently added</option><option value="price-asc">Price: low to high</option><option value="price-desc">Price: high to low</option></select></label>
-        </div>
-      )}
-      {status === 'loading' && <p>Loading products...</p>}
-      {status === 'error' && <p role="alert">Unable to load products: {error}</p>}
-      {status === 'ready' && products.length === 0 && <p>No products available yet.</p>}
-      {status === 'ready' && products.length > 0 && (
-        <div className="pro-container">
-          {products.map((product) => (
-            <ProductCard key={product._id} product={{ ...product, id: product._id, image: product.images?.[0]?.url || '/img/products/products f1-img.jpg' }} onAdd={onAdd} onWishlist={onWishlist} />
-          ))}
-        </div>
-      )}
-    </section>
-  );
-}
-
-function Home({ onAdd, onWishlist }) {
-  return (
-    <>
-      <section id="hero">
-        <span className="hero-kicker">THE NEW NORTHSTAR EDIT</span>
-        <h4>Made for the way you move</h4>
-        <h2>Find pieces that feel like</h2>
-        <h1>you<span>.</span></h1>
-        <p>Discover expressive everyday styles, thoughtful details and new favorites for whatever is next.</p>
-        <div className="hero-actions">
-          <Link className="hero-cta" to="/shop">Explore the collection <span aria-hidden="true">→</span></Link>
-          <Link className="hero-secondary" to="/about">Get to know us</Link>
-        </div>
-        <div className="hero-caption"><span aria-hidden="true">✦</span> A little more you, in every look.</div>
-      </section>
-      <nav className="home-highlights" aria-label="Explore Northstar">
-        <Link to="/shop"><span className="home-highlight-icon" aria-hidden="true">✳</span><span><strong>Find your next favorite</strong><small>Explore the collection</small></span><span className="home-highlight-arrow" aria-hidden="true">↗</span></Link>
-        <Link to="/wishlist"><span className="home-highlight-icon" aria-hidden="true">♡</span><span><strong>Keep the pieces you love</strong><small>Your personal wishlist</small></span><span className="home-highlight-arrow" aria-hidden="true">↗</span></Link>
-        <Link to="/orders"><span className="home-highlight-icon" aria-hidden="true">⌁</span><span><strong>Your style, all together</strong><small>Account and order updates</small></span><span className="home-highlight-arrow" aria-hidden="true">↗</span></Link>
-      </nav>
-      <ProductSection onAdd={onAdd} onWishlist={onWishlist} title="Fresh from the collection" description="Everyday pieces, ready for your next chapter" />
-    </>
-  );
-}
-
-function Shop({ onAdd, onWishlist }) {
-  return <ProductSection onAdd={onAdd} onWishlist={onWishlist} limit={200} title="The complete collection" description="Browse all available styles" shopMode />;
-}
-
-function Cart({ cart, onQuantityChange, onRemove, message }) {
+function CartPage({ cart, onQuantityChange, onRemove }) {
   const itemCount = cart.reduce((sum, item) => sum + item.quantity, 0);
   const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
   return (
     <section id="cart" className="section-p1">
-      <header className="cart-heading">
-        <div>
-          <span className="eyebrow">YOUR NORTHSTAR BAG</span>
-          <h2>Your Cart</h2>
-        </div>
-        {cart.length > 0 && <span className="cart-item-count">{itemCount} {itemCount === 1 ? 'item' : 'items'}</span>}
-      </header>
-      {message && <p className="cart-message" role="status">{message}</p>}
-      {cart.length === 0 ? (
-        <div className="empty-state">
-          <span className="empty-state-emoji" aria-hidden="true">😞</span>
-          <h3>Your cart is taking a little break</h3>
-          <p>Find something you love and it’ll be waiting here.</p>
-          <Link className="normal" to="/shop">Explore the collection</Link>
-        </div>
+      <h2>Shopping bag</h2>
+      {!cart.length ? (
+        <p>Your bag is empty.</p>
       ) : (
         <div className="cart-layout">
-          <div className="cart-items" aria-label="Items in your cart">
+          <div className="cart-items">
             {cart.map((item) => (
               <article className="cart-item" key={item.id}>
                 <Link className="cart-item-image" to={`/products/${item.id}`} aria-label={`View ${item.name}`}>
@@ -448,7 +290,7 @@ function AuthPage({ mode }) {
       <section className="auth-story">
         <div className="auth-story-image" role="img" aria-label="Fashion collection inspiration" />
         <div className="auth-story-content">
-          <Link className="auth-brand" to="/">NORTHSTAR<span> / STORE</span></Link>
+          <Link className="auth-brand" to="/">NORTHSTAR <span>/ STORE</span></Link>
           <div>
             <span className="eyebrow">{isRegister ? 'YOUR STYLE, YOUR SPACE' : 'WELCOME BACK'}</span>
             <h1>{isRegister ? 'Make room for what feels like you.' : 'Good to see you again.'}</h1>
@@ -494,7 +336,7 @@ function AuthPage({ mode }) {
               </label>
             )}
             {!isRegister && <Link className="auth-forgot" to="/forgot-password">Forgot your password?</Link>}
-            <button className="auth-submit" type="submit" disabled={busy}>{busy ? 'Please wait…' : isRegister ? 'Create customer account' : 'Sign in to your account'}<span aria-hidden="true">→</span></button>
+            <button className="auth-submit" type="submit" disabled={busy}>{busy ? 'Please wait…' : isRegister ? 'Create customer account' : 'Sign in to your account'} <span aria-hidden="true">→</span></button>
             {message && <p className="auth-message" role={message.includes('successfully') ? 'status' : 'alert'}>{message}</p>}
           </form>
           <div className="auth-switch">
@@ -544,7 +386,7 @@ function PasswordRecoveryPage({ reset = false }) {
       <section className="auth-story">
         <div className="auth-story-image" role="img" aria-label="Fashion collection inspiration" />
         <div className="auth-story-content">
-          <Link className="auth-brand" to="/">NORTHSTAR<span> / STORE</span></Link>
+          <Link className="auth-brand" to="/">NORTHSTAR <span>/ STORE</span></Link>
           <div><span className="eyebrow">ACCOUNT SECURITY</span><h1>{reset ? 'A fresh start for your account.' : 'Let’s get you back in.'}</h1><p>We’ll help you securely regain access to your customer account.</p></div>
           <div className="auth-story-note"><span aria-hidden="true">✦</span> Password reset links expire after 15 minutes.</div>
         </div>
@@ -557,7 +399,7 @@ function PasswordRecoveryPage({ reset = false }) {
             : <form className="auth-form" onSubmit={submit}>
               {!reset && <label><span>Email address</span><input name="email" type="email" autoComplete="email" required /></label>}
               {reset && <><label><span>New password</span><input name="password" type="password" autoComplete="new-password" minLength="8" maxLength="72" required /></label><label><span>Confirm new password</span><input name="confirmPassword" type="password" autoComplete="new-password" minLength="8" maxLength="72" required /></label></>}
-              <button className="auth-submit" type="submit" disabled={busy}>{busy ? 'Please wait…' : reset ? 'Reset password' : 'Send reset link'}<span aria-hidden="true">→</span></button>
+              <button className="auth-submit" type="submit" disabled={busy}>{busy ? 'Please wait…' : reset ? 'Reset password' : 'Send reset link'} <span aria-hidden="true">→</span></button>
               {message && <p className="auth-message" role="status">{message}</p>}
             </form>}
           <div className="auth-switch"><span>Remembered your password?</span><Link to="/login">Sign in</Link></div>
@@ -1061,7 +903,7 @@ function AIChatbot({ products, cartCount }) {
           action: matches.length ? undefined : { to: '/shop', label: 'Browse all products' },
         };
       } else {
-        const budgetMatch = lower.match(/\b(?:under|below|less than|up to|upto)\s*(?:₹|rs\.?\s*)?([\d,]+)/);
+        const budgetMatch = lower.match(/\b(?:under|below|less than|upto|up to)\s*(?:₹|rs\.?\s*)?([\d,]+)/);
         const budget = budgetMatch ? Number(budgetMatch[1].replace(/,/g, '')) : null;
         const ignored = new Set(['show', 'find', 'need', 'want', 'some', 'with', 'for', 'the', 'and', 'that', 'under', 'below', 'less', 'than', 'upto', 'up', 'to', 'price', 'please', 'recommend', 'suggest', 'me', 'can', 'you']);
         const terms = lower.match(/[a-z]+/g)?.filter((term) => term.length > 2 && !ignored.has(term)) || [];
@@ -1135,6 +977,141 @@ function SimplePage({ title }) {
       <h2>{title}</h2>
     </section>
   );
+}
+
+function BlogPage() {
+  const articles = [
+    { topic: 'Style', tag: 'STYLE GUIDE', title: 'Build a wardrobe that works harder', read: '5 min read', body: 'Choose three base colors you already enjoy wearing, then build outfits around them with a top, a layer and a bottom. Before adding something new, check that it works with at least two pieces you own. That simple habit helps you create more outfits without buying items you will rarely wear.' },
+    { topic: 'Care', tag: 'FABRIC CARE', title: 'Make your favorite pieces last', read: '4 min read', body: 'Read the care label before washing and turn printed or dark garments inside out to help protect their finish. Wash similar colors together, use a gentle cycle when appropriate and avoid high heat when drying. Fold knits instead of hanging them so they keep their shape.' },
+    { topic: 'Fit', tag: 'FIT NOTES', title: 'Find the fit that feels like you', read: '6 min read', body: 'A comfortable fit should let you move without pulling at the shoulders, waist or seams. Check the garment measurements and size notes, then consider how you plan to wear it: close to the body, relaxed or layered. If you are between sizes, compare the measurements with a piece you already like.' },
+    { topic: 'Style', tag: 'COLOR STORY', title: 'Easy ways to wear color', read: '3 min read', body: 'Start with one colorful garment and pair it with neutrals already in your wardrobe. For a quieter look, combine different shades of the same color and vary the textures. Keeping the rest of the outfit simple lets the color feel intentional rather than busy.' },
+    { topic: 'Style', tag: 'DAILY EDIT', title: 'From a relaxed morning to a polished evening', read: '4 min read', body: 'Begin with a comfortable base such as a clean tee and well-fitting trousers. For daytime, add a relaxed overshirt and simple shoes; for evening, switch to a structured jacket and a more refined accessory. A few thoughtful changes can make the same outfit work for both plans.' },
+    { topic: 'Shopping', tag: 'SMART SHOPPING', title: 'Choose pieces you will reach for', read: '5 min read', body: 'Think about your daily routine, local weather and the outfits you already wear before choosing a new piece. Check the fabric, care instructions and available sizes so the item suits your needs. A useful purchase should feel comfortable and work with more than one outfit.' },
+  ];
+  const [activeTopic, setActiveTopic] = useState('All');
+  const topics = ['All', ...new Set(articles.map((article) => article.topic))];
+  const visibleArticles = activeTopic === 'All' ? articles : articles.filter((article) => article.topic === activeTopic);
+
+  return (
+    <section id="blog" className="section-p1">
+      <div className="journal-hero">
+        <header className="editorial-heading">
+          <span className="eyebrow">THE NORTHSTAR JOURNAL</span>
+          <h2>Wear it your way.</h2>
+          <p>Useful ideas for getting dressed, caring for your clothes and finding a style that feels like you.</p>
+        </header>
+        <figure className="journal-cover">
+          <img src="/img/blog/b2.jpg" alt="A clothing collection curated for everyday style" loading="lazy" />
+          <figcaption><span>THE STYLE EDIT</span><strong>Thoughtful pieces. More ways to wear them.</strong></figcaption>
+        </figure>
+      </div>
+      <div className="journal-toolbar">
+        <div>
+          <span className="eyebrow">FIND YOUR NEXT READ</span>
+          <p>Browse practical notes on personal style, fit and caring for your clothes.</p>
+        </div>
+        <div className="journal-filters" aria-label="Filter journal articles">
+          {topics.map((topic) => (
+            <button type="button" key={topic} className={activeTopic === topic ? 'active' : ''} aria-pressed={activeTopic === topic} onClick={() => setActiveTopic(topic)}>
+              {topic}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="journal-grid">
+        {visibleArticles.map((article, index) => (
+          <article className={`blog-box journal-card journal-card-${index + 1}`} key={article.title}>
+            <span className="eyebrow">{article.tag} · {article.read}</span>
+            <h3>{article.title}</h3>
+            <details className="journal-details">
+              <summary>Read the story</summary>
+              <p>{article.body}</p>
+            </details>
+            <Link to="/shop">Explore the collection <span aria-hidden="true">↗</span></Link>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function ProductSection({ onAdd, onWishlist, limit = 12, title = 'Featured Products', description = 'New modern designs added this season', shopMode = false }) {
+  const [products, setProducts] = useState([]);
+  const [catalogTotal, setCatalogTotal] = useState(0);
+  const [status, setStatus] = useState('loading');
+  const [error, setError] = useState('');
+  const [search, setSearch] = useState('');
+  const [category, setCategory] = useState('');
+  const [sort, setSort] = useState('');
+
+  useEffect(() => {
+    const params = new URLSearchParams({ limit: String(limit) });
+    if (search.trim()) params.set('search', search.trim());
+    if (category) params.set('category', category);
+    if (sort) params.set('sort', sort);
+    setStatus('loading');
+    api.products(`?${params.toString()}`)
+      .then((result) => {
+        const catalog = result.data || [];
+        setCatalogTotal(result.pagination?.total ?? catalog.length);
+        setProducts(catalog);
+        setStatus('ready');
+      })
+      .catch((requestError) => { setError(requestError.message); setStatus('error'); });
+  }, [limit, search, category, sort]);
+
+  return (
+    <section id="product1" className="section-p1">
+      <h2>{title}</h2>
+      <p>{description}{shopMode && status === 'ready' ? ` · ${products.length} styles shown (${catalogTotal} in catalog)` : ''}</p>
+      {shopMode && (
+        <div className="shop-toolbar">
+          <label><span className="visually-hidden">Search products</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search the catalog" /></label>
+          <label><span className="visually-hidden">Filter by category</span><select value={category} onChange={(event) => setCategory(event.target.value)}><option value="">All categories</option><option>Men Clothing</option><option>Women Clothing</option></select></label>
+          <label><span className="visually-hidden">Sort products</span><select value={sort} onChange={(event) => setSort(event.target.value)}><option value="">Recently added</option><option value="price-asc">Price: low to high</option><option value="price-desc">Price: high to low</option></select></label>
+        </div>
+      )}
+      {status === 'loading' && <p>Loading products...</p>}
+      {status === 'error' && <p role="alert">Unable to load products: {error}</p>}
+      {status === 'ready' && products.length === 0 && <p>No products available yet.</p>}
+      {status === 'ready' && products.length > 0 && (
+        <div className="pro-container">
+          {products.map((product) => (
+            <ProductCard key={product._id} product={{ ...product, id: product._id, image: product.images?.[0]?.url || FALLBACK_PRODUCT_IMAGE }} onAdd={onAdd} onWishlist={onWishlist} />
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Home({ onAdd, onWishlist }) {
+  return (
+    <>
+      <section id="hero">
+        <span className="hero-kicker">THE NEW NORTHSTAR EDIT</span>
+        <h4>Made for the way you move</h4>
+        <h2>Find pieces that feel like</h2>
+        <h1>you<span>.</span></h1>
+        <p>Discover expressive everyday styles, thoughtful details and new favorites for whatever is next.</p>
+        <div className="hero-actions">
+          <Link className="hero-cta" to="/shop">Explore the collection <span aria-hidden="true">→</span></Link>
+          <Link className="hero-secondary" to="/about">Get to know us</Link>
+        </div>
+        <div className="hero-caption"><span aria-hidden="true">✦</span> A little more you, in every look.</div>
+      </section>
+      <nav className="home-highlights" aria-label="Explore Northstar">
+        <Link to="/shop"><span className="home-highlight-icon" aria-hidden="true">✳</span><span><strong>Find your next favorite</strong><small>Explore the collection</small></span><span className="home-highlight-arrow" aria-hidden="true">↗</span></Link>
+        <Link to="/wishlist"><span className="home-highlight-icon" aria-hidden="true">♡</span><span><strong>Keep the pieces you love</strong><small>Your personal wishlist</small></span><span className="home-highlight-arrow" aria-hidden="true">↗</span></Link>
+        <Link to="/orders"><span className="home-highlight-icon" aria-hidden="true">⌁</span><span><strong>Your style, all together</strong><small>Account and order updates</small></span><span className="home-highlight-arrow" aria-hidden="true">↗</span></Link>
+      </nav>
+      <ProductSection onAdd={onAdd} onWishlist={onWishlist} title="Fresh from the collection" description="Everyday pieces, ready for your next chapter" />
+    </>
+  );
+}
+
+function Shop({ onAdd, onWishlist }) {
+  return <ProductSection onAdd={onAdd} onWishlist={onWishlist} limit={200} title="The complete collection" description="Browse all available styles" shopMode />;
 }
 
 function Footer() {
@@ -1227,42 +1204,42 @@ function AboutPage({ onAdd, onWishlist }) {
   return (
     <main className="about-page">
       <section id="about-head" className="section-p1">
-      <div className="about-copy">
-        <span className="eyebrow">A MORE PERSONAL WAY TO SHOP</span>
-        <h2>Good style should feel effortless.</h2>
-        <p className="about-lead">Style is personal. Shopping for it should feel that way, too.</p>
-        <p>We built this experience around the moment you find a piece that fits your day, your taste and the way you want to show up. Browse a growing collection, explore helpful style ideas and discover new favorites without losing the pieces you already love.</p>
-        <p>From saved looks to order updates, your shopping journey stays together in one responsive place—whether you are browsing between plans or taking your time at home.</p>
-        <div className="about-values">
-          {pillars.map((pillar, index) => (
-            <button type="button" className={`about-value ${activePillar === index ? 'active' : ''}`} key={pillar.title} aria-pressed={activePillar === index} onClick={() => setActivePillar(index)}>
-              <span>0{index + 1}</span><strong>{pillar.title}</strong><small>{pillar.summary}</small>
-            </button>
-          ))}
+        <div className="about-copy">
+          <span className="eyebrow">A MORE PERSONAL WAY TO SHOP</span>
+          <h2>Good style should feel effortless.</h2>
+          <p className="about-lead">Style is personal. Shopping for it should feel that way, too.</p>
+          <p>We built this experience around the moment you find a piece that fits your day, your taste and the way you want to show up. Browse a growing collection, explore helpful style ideas and discover new favorites without losing the pieces you already love.</p>
+          <p>From saved looks to order updates, your shopping journey stays together in one responsive place—whether you are browsing between plans or taking your time at home.</p>
+          <div className="about-values">
+            {pillars.map((pillar, index) => (
+              <button type="button" className={`about-value ${activePillar === index ? 'active' : ''}`} key={pillar.title} aria-pressed={activePillar === index} onClick={() => setActivePillar(index)}>
+                <span>0{index + 1}</span> <strong>{pillar.title}</strong> <small>{pillar.summary}</small>
+              </button>
+            ))}
+          </div>
+          <article className="about-pillar-detail" aria-live="polite">
+            <span className="eyebrow">OUR APPROACH</span>
+            <h3>{pillars[activePillar].title}</h3>
+            <p>{pillars[activePillar].detail}</p>
+          </article>
         </div>
-        <article className="about-pillar-detail" aria-live="polite">
-          <span className="eyebrow">OUR APPROACH</span>
-          <h3>{pillars[activePillar].title}</h3>
-          <p>{pillars[activePillar].detail}</p>
-        </article>
-      </div>
-      <div className="about-visual">
-        <figure className="about-feature-card">
-          <img src="/img/about/a6.jpg" alt="A curated clothing rack and styling inspiration" loading="lazy" />
-          <figcaption><span>THE NORTHSTAR EDIT</span><strong>Pieces for the everyday—and everything around it.</strong></figcaption>
-        </figure>
-        <div className="about-stats">
-          <div><strong>{catalogStatus === 'ready' ? catalogTotal.toLocaleString('en-IN') : '—'}</strong><span>active styles in our catalog</span></div>
-          <div><strong>{catalogStatus === 'ready' ? categories.length : '—'}</strong><span>clothing types to browse</span></div>
-          <div><strong>{catalogStatus === 'ready' ? featuredCount : '—'}</strong><span>featured styles available now</span></div>
+        <div className="about-visual">
+          <figure className="about-feature-card">
+            <img src="/img/about/a6.jpg" alt="A curated clothing rack and styling inspiration" loading="lazy" />
+            <figcaption><span>THE NORTHSTAR EDIT</span> <strong>Pieces for the everyday—and everything around it.</strong></figcaption>
+          </figure>
+          <div className="about-stats">
+            <div><strong>{catalogStatus === 'ready' ? catalogTotal.toLocaleString('en-IN') : '—'}</strong> <span>active styles in our catalog</span></div>
+            <div><strong>{catalogStatus === 'ready' ? categories.length : '—'}</strong> <span>clothing types to browse</span></div>
+            <div><strong>{catalogStatus === 'ready' ? featuredCount : '—'}</strong> <span>featured styles available now</span></div>
+          </div>
+          {catalogStatus === 'loading' && <p className="about-catalog-status" role="status">Loading the live collection…</p>}
+          {catalogStatus === 'error' && <p className="about-catalog-status error" role="alert">Catalog details are unavailable: {catalogError}</p>}
         </div>
-        {catalogStatus === 'loading' && <p className="about-catalog-status" role="status">Loading the live collection…</p>}
-        {catalogStatus === 'error' && <p className="about-catalog-status error" role="alert">Catalog details are unavailable: {catalogError}</p>}
-      </div>
       </section>
       <section className="about-discover section-p1">
         <header className="about-discover-heading">
-          <div><span className="eyebrow">EXPLORE THE COLLECTION</span><h2>Find a piece for your next chapter.</h2></div>
+          <div><span className="eyebrow">EXPLORE THE COLLECTION</span> <h2>Find a piece for your next chapter.</h2></div>
           <Link className="about-shop-link" to="/shop">Browse all styles <span aria-hidden="true">→</span></Link>
         </header>
         {catalogStatus === 'error' && <div className="about-retry"><p>We could not load styles right now.</p><button type="button" className="normal" onClick={() => setReloadCatalog((count) => count + 1)}>Try again</button></div>}
@@ -1306,11 +1283,11 @@ function ContactPage() {
   };
   return (
     <main className="contact-page">
-      <header className="contact-hero"><span className="eyebrow">WE’RE HERE TO HELP</span><h1>Let’s talk.</h1><p>Questions about a piece, your order or finding the right fit? Send us a note and we’ll point you in the right direction.</p></header>
+      <header className="contact-hero"><span className="eyebrow">WE’RE HERE TO HELP</span> <h1>Let’s talk.</h1> <p>Questions about a piece, your order or finding the right fit? Send us a note and we’ll point you in the right direction.</p></header>
       <div className="contact-layout">
         <section className="contact-info">
-          <article><span>01 / CUSTOMER CARE</span><h2>Here for the details.</h2><p>For order updates, account help and product questions, use the contact form. Include your order number when you’re asking about an existing purchase.</p><Link to="/orders">View your orders →</Link></article>
-          <article><span>02 / FIND YOUR WAY</span><h2>Explore on the map.</h2><p>Our store location has not been configured yet. Search for a location to explore the map.</p>
+          <article><span>01 / CUSTOMER CARE</span> <h2>Here for the details.</h2> <p>For order updates, account help and product questions, use the contact form. Include your order number when you’re asking about an existing purchase.</p> <Link to="/orders">View your orders →</Link></article>
+          <article><span>02 / FIND YOUR WAY</span> <h2>Explore on the map.</h2> <p>Our store location has not been configured yet. Search for a location to explore the map.</p>
             <form className="map-search" onSubmit={(event) => { event.preventDefault(); if (mapQuery.trim()) setMapLocation(mapQuery.trim()); }}>
               <input aria-label="Search map location" value={mapQuery} onChange={(event) => setMapQuery(event.target.value)} placeholder="Search a city or area" />
               <button type="submit" className="normal">Find</button>
@@ -1320,8 +1297,8 @@ function ContactPage() {
         </section>
         <section id="form-details" className="contact-form-card">
           <form onSubmit={submit}>
-            <span className="eyebrow">SEND A MESSAGE</span><h2>How can we help?</h2>
-            <div className="contact-form-row"><input name="name" placeholder="Full name" required /><input name="email" type="email" placeholder="Email address" required /></div>
+            <span className="eyebrow">SEND A MESSAGE</span> <h2>How can we help?</h2>
+            <div className="contact-form-row"><input name="name" placeholder="Full name" required /> <input name="email" type="email" placeholder="Email address" required /></div>
             <input name="subject" placeholder="What can we help with?" required />
             <textarea name="message" placeholder="Tell us a little more..." rows="7" required />
             <button type="submit" className="normal" disabled={sending}>{sending ? 'Sending…' : 'Send your message'} <span aria-hidden="true">→</span></button>
@@ -1421,7 +1398,7 @@ function ProfilePage() {
           <h1>Your details, all together.</h1>
           <p>Keep your account up to date and find your shopping essentials in one place.</p>
         </div>
-        <div className="profile-hero-mark" aria-hidden="true">N<span>°</span></div>
+        <div className="profile-hero-mark" aria-hidden="true">N <span>°</span></div>
       </header>
       {message && <p className="profile-message" role="status">{message}</p>}
       <div className="profile-layout">
@@ -1588,17 +1565,17 @@ export default function App() {
     <>
       <CartPersistence cart={cart} setCart={setCart} />
       <Header cartCount={cartCount} />
+      {cartMessage && <p role="status">{cartMessage}</p>}
       <Routes>
         <Route path="/" element={<Home onAdd={addToCart} onWishlist={addToWishlist} />} />
         <Route path="/shop" element={<Shop onAdd={addToCart} onWishlist={addToWishlist} />} />
         <Route path="/products/:id" element={<ProductDetails onAdd={addToCart} />} />
-        <Route path="/cart" element={<Cart cart={cart} onQuantityChange={changeCartQuantity} onRemove={removeFromCart} message={cartMessage} />} />
-        <Route path="/checkout" element={<Checkout cart={cart} onOrderPlaced={clearPlacedOrderCart} />} />
+        <Route path="/cart" element={<CartPage cart={cart} onQuantityChange={changeCartQuantity} onRemove={removeFromCart} />} />
         <Route path="/login" element={<AuthPage mode="login" />} />
         <Route path="/register" element={<AuthPage mode="register" />} />
         <Route path="/forgot-password" element={<PasswordRecoveryPage />} />
         <Route path="/reset-password" element={<PasswordRecoveryPage reset />} />
-        <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/checkout" element={<Checkout cart={cart} onOrderPlaced={clearPlacedOrderCart} />} />
         <Route path="/admin/login" element={<AdminLoginPage />} />
         <Route path="/admin" element={<AdminPage />} />
         <Route path="/wishlist" element={<WishlistPage onAdd={addToCart} catalog={chatProducts} />} />
